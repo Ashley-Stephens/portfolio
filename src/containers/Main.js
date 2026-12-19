@@ -1,190 +1,293 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import Header from "../components/header/Header";
 import Footer from "../components/footer/Footer";
+import Icon from "../components/icon/Icon";
+import { greeting, socialMediaLinks } from "../portfolio";
+import {
+  typedTitles, about, tools, design, experience, projects, gallery, location, shopUrl,
+} from "./homeContent";
 import "./Main.scss";
 
-const HERO_TEXT = "Hey, I'm Ashley";
+const asset = (path) => process.env.PUBLIC_URL + path;
+const email = socialMediaLinks.gmail;
+const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-const tools = [
-  // Figma + Claude stay mid-list so they sit at the center of the row
-  { name: "Adobe Creative Cloud", src: "adobe.svg", href: "https://www.adobe.com/creativecloud.html" },
-  { name: "Canva", src: "canva.svg", href: "https://www.canva.com/" },
-  { name: "HTML5", src: "html.svg", href: "https://www.w3.org/TR/2011/WD-html5-20110405/" },
-  { name: "CSS3", src: "css.svg", href: "https://www.w3.org/Style/CSS/specs.en.html" },
-  { name: "JavaScript", src: "javascript.svg", href: "https://developer.mozilla.org/en-US/docs/Web/JavaScript" },
-  { name: "Figma", src: "figma.svg", href: "https://www.figma.com/" },
-  { name: "Claude", src: "claude.svg", href: "https://claude.ai/" },
-  { name: "TypeScript", src: "typescript.svg", href: "https://www.typescriptlang.org/" },
-  { name: "React", src: "react.svg", href: "https://react.dev/" },
-  { name: "Next.js", src: "nextjs.svg", href: "https://nextjs.org/" },
-  { name: "Cloudflare", src: "cloudflare.svg", href: "https://www.cloudflare.com/" },
-];
-
-const Main = () => {
-  const heroImg = process.env.PUBLIC_URL + "/ashley.png";
-  const vcThumb = process.env.PUBLIC_URL + "/VioletCraftworks/violetcraftworks_thumb.png";
-  const mfThumb = process.env.PUBLIC_URL + "/Mixflow.png";
-
-  const [typed, setTyped] = useState("");
-  const [cursorDone, setCursorDone] = useState(false);
+// Types each title, pauses, deletes it, then moves to the next.
+function TypedTitle({ words }) {
+  const [state, setState] = useState({ word: 0, length: 0, deleting: false });
+  const still = reducedMotion();
+  const word = words[state.word];
 
   useEffect(() => {
-    let i = 0;
-    const interval = setInterval(() => {
-      i++;
-      setTyped(HERO_TEXT.slice(0, i));
-      if (i >= HERO_TEXT.length) {
-        clearInterval(interval);
-        setCursorDone(true);
-      }
-    }, 55);
-    return () => clearInterval(interval);
-  }, []);
-
-  useEffect(() => {
-    const els = document.querySelectorAll(".hp-reveal");
-    if (!els.length) return;
-    const io = new IntersectionObserver(
-      (entries) => entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add("hp-visible"); }),
-      { threshold: 0.08 }
-    );
-    els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, []);
+    if (still) return undefined;
+    const full = !state.deleting && state.length === word.length;
+    const timer = setTimeout(() => {
+      setState((s) => {
+        if (full) return { ...s, deleting: true };
+        if (s.deleting && s.length === 0) return { word: (s.word + 1) % words.length, length: 0, deleting: false };
+        return { ...s, length: s.length + (s.deleting ? -1 : 1) };
+      });
+    }, full ? 1800 : state.deleting ? 40 : 85);
+    return () => clearTimeout(timer);
+  }, [state, word, words, still]);
 
   return (
-    <div className="home-page">
-      <Header />
+    <p className="hero__title">
+      <span className="sr-only">{words.join(", ")}</span>
+      <span aria-hidden="true">
+        {still ? word : word.slice(0, state.length)}
+        {!still && <span className="hero__caret">|</span>}
+      </span>
+    </p>
+  );
+}
+
+// Counts up to `value` the first time it scrolls into view.
+function Count({ value, suffix }) {
+  const ref = useRef(null);
+  const [shown, setShown] = useState(value);
+
+  useEffect(() => {
+    if (reducedMotion() || !window.IntersectionObserver) return undefined;
+    let frame;
+    const io = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      io.disconnect();
+      const start = performance.now();
+      const tick = (now) => {
+        const t = Math.max(0, Math.min(1, (now - start) / 1400));
+        setShown(Math.round(value * t));
+        if (t < 1) frame = requestAnimationFrame(tick);
+      };
+      frame = requestAnimationFrame(tick);
+    });
+    io.observe(ref.current);
+    return () => { io.disconnect(); cancelAnimationFrame(frame); };
+  }, [value]);
+
+  return <span className="stat__value" ref={ref}>{shown}{suffix}</span>;
+}
+
+function SectionTitle({ title, children }) {
+  return (
+    <div className="section-title">
+      <h2>{title}</h2>
+      <p>{children}</p>
+    </div>
+  );
+}
+
+// ponytail: opens the visitor's own email app, so no server or form service is needed.
+// Swap the mailto for a service like Formspree if messages should send from the page.
+function ContactForm() {
+  const [opened, setOpened] = useState(false);
+  const submit = (e) => {
+    e.preventDefault();
+    const data = new FormData(e.target);
+    const body = `${data.get("message")}\n\n${data.get("name")}\n${data.get("email")}`;
+    window.location.href =
+      `mailto:${email}?subject=${encodeURIComponent(data.get("subject"))}&body=${encodeURIComponent(body)}`;
+    setOpened(true);
+  };
+
+  return (
+    <form className="contact-form" onSubmit={submit}>
+      <h3>Send a message</h3>
+      <div className="contact-form__fields">
+        <div>
+          <label htmlFor="cf-name">Name (required)</label>
+          <input id="cf-name" name="name" autoComplete="name" required />
+          <label htmlFor="cf-email">Email (required)</label>
+          <input id="cf-email" name="email" type="email" autoComplete="email" required />
+          <label htmlFor="cf-subject">Subject (required)</label>
+          <input id="cf-subject" name="subject" required />
+        </div>
+        <div className="contact-form__message">
+          <label htmlFor="cf-message">Message (required)</label>
+          <textarea id="cf-message" name="message" required />
+        </div>
+      </div>
+      <button className="btn" type="submit">Open in my email app</button>
+      <p className="contact-form__status" role="status">
+        {opened && <>Your email app should now be open with this message. If it isn't, write to {email}.</>}
+      </p>
+    </form>
+  );
+}
+
+export default function Main() {
+  return (
+    <div className="site">
+      <Header overlay />
 
       <main>
-        {/* ── HERO ──────────────────────────────────────── */}
-        <div className="home-wrap">
-          <section className="hp-hero">
-            <div className="hp-hero-left">
-              <div className="hp-eyebrow">
-                UX / UI Designer and Front-End Developer
-              </div>
-
-              <h1 className="hp-h1">
-                {typed}
-                <span className={`typewriter-cursor${cursorDone ? " blink" : ""}`}>|</span>
-              </h1>
-
-              <p className="hp-desc">
-                I turn research into interfaces people can use, then build them in code.
-              </p>
-
-              <div className="hp-actions">
-                <Link className="hp-btn-primary" to="/projects">View projects</Link>
-                <Link className="hp-btn-ghost" to="/resume">Resume</Link>
-              </div>
-            </div>
-
-            <div className="hp-hero-right">
-              <div className="hero-portrait">
-                <img className="hero-img" src={heroImg} alt="Ashley Stephens" />
-              </div>
-            </div>
-          </section>
-        </div>
-
-        {/* ── VIOLETCRAFTWORKS (cream/lavender chapter) ─── */}
-        <section className="vc-editorial hp-reveal" aria-labelledby="vc-heading">
-          <div className="vc-inner">
-            <div className="vc-content">
-              <div className="vc-eyebrow">
-                End-to-End Product
-              </div>
-
-              <h2 className="vc-title" id="vc-heading">VioletCraftworks</h2>
-              <p className="hp-vc-sub">Cross-Stitch Pattern Shop</p>
-
-              <p className="vc-desc">
-                Solo-built storefront for a real PDF-pattern shop. I designed and
-                coded it in Next.js, from product strategy to the deployed site.
-              </p>
-
-              <Link className="vc-cta" to="/projects/violetcraftworks">
-                View case study →
-              </Link>
-            </div>
-
-            <div className="vc-media">
-              <img
-                className="vc-hoop"
-                src={process.env.PUBLIC_URL + "/VioletCraftworks/embroidery-hoop.webp"}
-                alt=""
-                aria-hidden="true"
-              />
-              <img
-                className="vc-img"
-                src={vcThumb}
-                alt="VioletCraftworks interface"
-              />
+        <section className="hero" id="home">
+          <div className="container hero__inner">
+            <img
+              className="hero__photo"
+              src={asset("/home/portrait.webp")}
+              alt="Ashley Stephens smiling, wearing a black top"
+              width="859"
+              height="1145"
+            />
+            <div className="hero__text">
+              <p className="hero__hi">Hi there, I'm</p>
+              <h1>{greeting.username}</h1>
+              <TypedTitle words={typedTitles} />
+              <ul className="hero__social">
+                <li><a href={socialMediaLinks.linkedin} target="_blank" rel="noreferrer" aria-label="LinkedIn"><Icon name="linkedin" size={15} /></a></li>
+                <li><a href={`mailto:${email}`} aria-label="Email"><Icon name="mail" size={17} /></a></li>
+                <li><Link to="/resume" aria-label="Resume"><Icon name="resume" size={17} /></Link></li>
+                <li><a href={shopUrl} target="_blank" rel="noreferrer" aria-label="VioletCraftworks shop"><Icon name="shop" size={17} /></a></li>
+              </ul>
+              <Link className="btn hero__cta" to="/#contact">Get in touch</Link>
             </div>
           </div>
         </section>
 
-        {/* ── MIXFLOW (dark navy chapter) ───────────────── */}
-        <section className="mf-editorial hp-reveal" aria-labelledby="mf-heading">
-          <div className="mf-inner">
-            <div className="mf-media">
-              <div className="mf-vinyl-slot" aria-hidden="true">
-                <div className="mf-vinyl">
-                  <div className="mf-vinyl-label" />
-                </div>
-              </div>
-              <img
-                className="mf-img"
-                src={mfThumb}
-                alt="Mixflow music playback interface"
-              />
+        <section className="about" id="about">
+          <div className="container about__inner">
+            <div className="about__text">
+              <h2>{about.heading}</h2>
+              {about.paragraphs.map((p) => <p key={p}>{p}</p>)}
+              <ul className="stats">
+                {about.stats.map((s) => (
+                  <li key={s.label}>
+                    <Count value={s.value} suffix={s.suffix} />
+                    <span className="stat__label">{s.label}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
+            <img
+              className="about__photo"
+              src={asset("/home/about.webp")}
+              alt="Ashley sitting on a boulder beside a mountain lake, making a peace sign"
+              width="970"
+              height="1294"
+              loading="lazy"
+            />
+          </div>
+        </section>
 
-            <div className="mf-content">
-              <div className="mf-eyebrow">
-                Interaction Design
-              </div>
-
-              <h2 className="mf-title" id="mf-heading">Mixflow</h2>
-              <p className="mf-sub">Music Playback UX</p>
-
-              <p className="mf-desc">
-                Redesigned shuffle so the whole library gets heard, not just the
-                same ten songs. Research-backed, prototyped in Figma, tested with
-                real users.
-              </p>
-
-              <Link className="mf-cta" to="/projects/mixflow">
-                View case study →
-              </Link>
+        <section className="section section--tint" id="skills">
+          <div className="container skills">
+            <div>
+              <h2>Tools</h2>
+              <p>What I reach for, from the first sketch to the deployed site.</p>
+              <ul className="pills">{tools.map((t) => <li key={t}>{t}</li>)}</ul>
+            </div>
+            <div>
+              <h2>Design</h2>
+              <p>How I find out what people need and check that the design works for them.</p>
+              <ul className="design-skills">
+                {design.map((d) => (
+                  <li key={d.title}><span className="disc"><Icon name={d.icon} size={22} /></span>{d.title}</li>
+                ))}
+              </ul>
             </div>
           </div>
         </section>
 
-        {/* ── HOW I WORK ─────────────────── */}
-        <div className="home-wrap home-wrap--mid">
-
-          <section className="hp-section hp-reveal">
-            <h2 className="hp-h2 hp-strength-head__title hp-tools-title">How I Work</h2>
-
-            <div className="hp-tools">
-              {tools.map((t) => (
-                <a key={t.name} className="hp-tool" href={t.href} target="_blank" rel="noopener noreferrer">
-                  <img src={`${process.env.PUBLIC_URL}/tools/${t.src}`} alt={`${t.name} logo`} />
-                  <span className="hp-tool-tip">{t.name}</span>
-                </a>
+        <section className="section" id="experience">
+          <div className="container">
+            <SectionTitle title="My Experience">
+              I've run my own shop, shipped a mobile app as its only designer, and audited a
+              startup's booking flow.
+            </SectionTitle>
+            <ul className="jobs">
+              {experience.map((job) => (
+                <li className="job" key={job.org}>
+                  <div className="job__top">
+                    {job.logo
+                      ? <img src={asset(job.logo)} alt="" width="70" height="70" />
+                      : <span className="job__initials" aria-hidden="true">{job.initials}</span>}
+                    <span className="job__date">
+                      <span className="disc disc--small"><Icon name={job.icon || "briefcase"} size={18} /></span>
+                      <span className="job__tag">{job.dates}</span>
+                    </span>
+                  </div>
+                  <h3>{job.title} - {job.org} <span>({job.type})</span></h3>
+                  <ul>{job.points.map((p) => <li key={p}>{p}</li>)}</ul>
+                </li>
               ))}
-            </div>
-          </section>
+            </ul>
+          </div>
+        </section>
 
-        </div>
+        <section className="banner" aria-label="Get in touch">
+          <div className="container banner__inner">
+            <p>I turn research into interfaces people can use.</p>
+            <Link className="btn btn--white" to="/#contact">Work with me</Link>
+          </div>
+        </section>
+
+        <section className="section section--tint" id="projects">
+          <div className="container">
+            <SectionTitle title="What have I created?">
+              Three case studies in interaction design, research, and front-end development.
+            </SectionTitle>
+            <ul className="projects">
+              {projects.map((p) => (
+                <li className="project" key={p.slug}>
+                  <span className="project__icon"><img src={asset(p.icon)} alt="" loading="lazy" /></span>
+                  <h3>{p.name}</h3>
+                  <p>{p.text}</p>
+                  <Link className="btn" to={`/projects/${p.slug}`} aria-label={`Read case study: ${p.name}`}>
+                    Read case study
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section className="section" id="portfolio">
+          <div className="container">
+            <SectionTitle title="From wireframe to finished">
+              Screens from along the way. Pick one to see the project behind it.
+            </SectionTitle>
+            <ul className="gallery">
+              {gallery.map((g) => (
+                <li key={g.img}>
+                  <Link to={`/projects/${g.slug}`}>
+                    <img src={asset(`/home/${g.img}.webp`)} alt="" width="440" height="440" loading="lazy" />
+                    <span className="gallery__info">
+                      <strong>{g.title}</strong>
+                      <span>{g.project}</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        {/* Testimonials go here once there are real ones to quote. */}
+
+        <section className="section section--tint" id="contact">
+          <div className="container">
+            <SectionTitle title="Let's talk">
+              Have a project, a role, or a question about cross-stitch? I'd love to hear it.
+            </SectionTitle>
+            <div className="contact">
+              <ContactForm />
+              <div className="contact-info">
+                <h3>Get in touch</h3>
+                <p>Email is the fastest way to reach me.</p>
+                <ul>
+                  <li><Icon name="pin" size={24} />{location}</li>
+                  <li><Icon name="mail" size={24} /><a href={`mailto:${email}`}>{email}</a></li>
+                  <li><Icon name="linkedin" size={22} /><a href={socialMediaLinks.linkedin} target="_blank" rel="noreferrer">LinkedIn profile</a></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
       </main>
 
       <Footer />
     </div>
   );
-};
-
-export default Main;
+}

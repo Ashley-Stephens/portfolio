@@ -1,12 +1,10 @@
 import React, { useEffect } from "react";
 import "./App.scss";
+import "./site.scss";
 import Main from "./containers/Main";
 import Resume from "./containers/resume/Resume";
-import AboutPage from "./containers/about/AboutPage";
-import ContactPage from "./containers/contact/ContactPage";
-import ProjectsPage from "./containers/projectsPage/ProjectsPage";
 import ProjectCaseStudyPage from "./containers/project/ProjectCaseStudyPage";
-import { BrowserRouter as Router, Switch, Route, withRouter } from "react-router-dom";
+import { BrowserRouter as Router, Switch, Route, Redirect, withRouter } from "react-router-dom";
 
 function ScrollToHashBase({ location }) {
   useEffect(() => {
@@ -17,7 +15,7 @@ function ScrollToHashBase({ location }) {
     } else {
       window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     }
-  }, [location.pathname, location.hash]);
+  }, [location.pathname, location.hash, location.key]);
 
   return null;
 }
@@ -25,19 +23,23 @@ const ScrollToHash = withRouter(ScrollToHashBase);
 
 function App() {
   return (
-    <div className="dark-mode">
-      <Router>
-        <ScrollToHash />
-        <Switch>
-          <Route exact path="/" component={Main} />
-          <Route exact path="/resume" component={Resume} />
-          <Route exact path="/about" component={AboutPage} />
-          <Route exact path="/contact" component={ContactPage} />
-          <Route exact path="/projects" component={ProjectsPage} />
-          <Route exact path="/projects/:slug" component={ProjectCaseStudyPage} />
-        </Switch>
-      </Router>
-    </div>
+    <Router>
+      <ScrollToHash />
+      <Switch>
+        <Route exact path="/" component={Main} />
+        <Route exact path="/resume" component={Resume} />
+        {/* These used to be pages; they are homepage sections now. */}
+        <Redirect exact from="/about" to="/#about" />
+        <Redirect exact from="/contact" to="/#contact" />
+        <Redirect exact from="/projects" to="/#projects" />
+        <Route exact path="/projects/:slug">
+          {/* Case studies keep their original design for now. */}
+          <div className="dark-mode">
+            <ProjectCaseStudyPage />
+          </div>
+        </Route>
+      </Switch>
+    </Router>
   );
 }
 
