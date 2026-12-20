@@ -4,9 +4,9 @@ import DuoScene from "../../components/duoScene/DuoScene";
 import "./VioletCraftworksCaseStudy.scss";
 
 const PHONE_SLIDES = [
-  process.env.PUBLIC_URL + "/VioletCraftworks/violetcraftworks.com_(iPhone 14 Pro Max) (1).png",
-  process.env.PUBLIC_URL + "/VioletCraftworks/violetcraftworks.com_(iPhone 14 Pro Max) (2).png",
-  process.env.PUBLIC_URL + "/VioletCraftworks/violetcraftworks.com_(iPhone 14 Pro Max) (3).png",
+  process.env.PUBLIC_URL + "/VioletCraftworks/phone-slide-1.webp",
+  process.env.PUBLIC_URL + "/VioletCraftworks/phone-slide-2.webp",
+  process.env.PUBLIC_URL + "/VioletCraftworks/phone-slide-3.webp",
 ];
 
 function toArray(x) {
@@ -74,7 +74,7 @@ export default function VioletCraftworksCaseStudy({ project, prev, next }) {
   const resultItems = toArray(cs.results?.items);
 
 
-  const laptopScreenSrc = process.env.PUBLIC_URL + "/VioletCraftworks/violetcraftworks-computer-img.png";
+  const laptopScreenSrc = process.env.PUBLIC_URL + "/VioletCraftworks/laptop-screen.webp";
 
   return (
     <div className="vc-page">
@@ -133,7 +133,7 @@ export default function VioletCraftworksCaseStudy({ project, prev, next }) {
           <div className="vc-hero__devices">
             <DuoScene
               autoplay
-              laptopModelSrc={process.env.PUBLIC_URL + "/models/laptop-draco.glb"}
+              laptopModelSrc={process.env.PUBLIC_URL + "/models/laptop.glb"}
               laptopScreenSrc={laptopScreenSrc}
               phoneModelSrc={process.env.PUBLIC_URL + "/models/phone.glb"}
               phoneSlides={PHONE_SLIDES}
@@ -239,6 +239,9 @@ export default function VioletCraftworksCaseStudy({ project, prev, next }) {
                   className="vc-etsy-shot__img"
                   src={process.env.PUBLIC_URL + "/VioletCraftworks/violetcraftworks-etsy-view.png"}
                   alt="VioletCraftworks Etsy storefront"
+                  width="2536"
+                  height="1249"
+                  loading="lazy"
                 />
                 {etsyPainPoints.map((point) => (
                   <div className={`vc-etsy-annot ${point.className}`} key={point.title}>
@@ -261,6 +264,9 @@ export default function VioletCraftworksCaseStudy({ project, prev, next }) {
                 className="vc-case-img"
                 src={process.env.PUBLIC_URL + "/VioletCraftworks/Before-to-Opportunity.png"}
                 alt="Diagram showing the gap between Etsy's limitations and the design opportunity"
+                width="1672"
+                height="941"
+                loading="lazy"
               />
             </button>
           </section>

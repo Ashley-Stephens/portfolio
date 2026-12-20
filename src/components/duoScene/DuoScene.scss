@@ -50,6 +50,9 @@
 .duo-scene__phone-canvas {
   display: block;
   opacity: 0; // JS sets to 1 once phone starts rising; prevents black rect at t=0
+  // Softens the canvas's bottom edge, which would otherwise cut the rising phone off flat.
+  -webkit-mask-image: linear-gradient(to top, transparent, #000 8%);
+  mask-image: linear-gradient(to top, transparent, #000 8%);
 }
 
 .duo-scene--autoplay {

@@ -3,6 +3,12 @@ import "./DuoScene.scss";
 
 const LID_OPEN_FRAC = 0.3;
 
+// Autoplay timing. The eased timeline barely moves at first, so start this many
+// seconds in, just before the lid opens.
+const AUTOPLAY_START = 2.4;
+// Playback speed while the phone slides up: 0.7 = 30% slower.
+const PHONE_RISE_SPEED = 0.7;
+
 // Canvases are drawn FRAME× larger than their layout box (see DuoScene.scss)
 // so the devices aren't clipped. Widening the fov by the same factor keeps the
 // camera and its rays put — the frame just captures more of them, so the
@@ -32,20 +38,22 @@ export default function DuoScene({
     const cleanup = [];
 
     (async () => {
-      const THREE               = await import("three");
-      const { GLTFLoader }      = await import("three/examples/jsm/loaders/GLTFLoader.js");
-      const { DRACOLoader }     = await import("three/examples/jsm/loaders/DRACOLoader.js");
-      const { RoomEnvironment } = await import("three/examples/jsm/environments/RoomEnvironment.js");
-      const { default: gsap }   = await import("gsap");
-      const { ScrollTrigger }   = await import("gsap/ScrollTrigger");
+      const [
+        THREE, { GLTFLoader }, { MeshoptDecoder }, { RoomEnvironment }, { default: gsap }, { ScrollTrigger },
+      ] = await Promise.all([
+        import("three"),
+        import("three/examples/jsm/loaders/GLTFLoader.js"),
+        import("three/examples/jsm/libs/meshopt_decoder.module.js"),
+        import("three/examples/jsm/environments/RoomEnvironment.js"),
+        import("gsap"),
+        import("gsap/ScrollTrigger"),
+      ]);
       if (disposed) return;
 
       gsap.registerPlugin(ScrollTrigger);
 
-      const draco = new DRACOLoader();
-      draco.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.6/");
       const loader = new GLTFLoader();
-      loader.setDRACOLoader(draco);
+      loader.setMeshoptDecoder(MeshoptDecoder); // both models are meshopt-compressed
 
       // ── helpers ───────────────────────────────────────────────────────────
       const clamp  = (a, b, t) => Math.min(1, Math.max(0, (t - a) / (b - a)));
@@ -90,7 +98,11 @@ export default function DuoScene({
       }
       applyLaptop(lState.p);
 
-      loader.load(laptopModelSrc, (gltf) => {
+      // Model and screen image download together. A missing image leaves the screen black.
+      const laptopReady = Promise.all([
+        loader.loadAsync(laptopModelSrc),
+        laptopScreenSrc ? new THREE.TextureLoader().loadAsync(laptopScreenSrc).catch(() => null) : null,
+      ]).then(([gltf, t]) => {
         if (disposed) return;
         const model = gltf.scene;
         const box   = new THREE.Box3().setFromObject(model);
@@ -101,20 +113,18 @@ export default function DuoScene({
         lRig.add(model);
 
         const screen = model.getObjectByName("Object_7");
-        if (screen && laptopScreenSrc) {
-          new THREE.TextureLoader().load(laptopScreenSrc, (t) => {
-            t.colorSpace = THREE.SRGBColorSpace;
-            t.flipY = false;
-            t.wrapS = t.wrapT = THREE.RepeatWrapping;
-            const zoom = 0.85;
-            t.repeat.set(zoom, -zoom);
-            t.offset.set((1 - zoom) / 2, zoom);
-            t.anisotropy = lr.capabilities.getMaxAnisotropy();
-            const m = new THREE.MeshBasicMaterial({ map: t, toneMapped: false });
-            m.color = new THREE.Color(0xececec);
-            m.polygonOffset = true; m.polygonOffsetFactor = -4; m.polygonOffsetUnits = -4;
-            screen.material = m;
-          });
+        if (screen && t) {
+          t.colorSpace = THREE.SRGBColorSpace;
+          t.flipY = false;
+          t.wrapS = t.wrapT = THREE.RepeatWrapping;
+          const zoom = 0.85;
+          t.repeat.set(zoom, -zoom);
+          t.offset.set((1 - zoom) / 2, zoom);
+          t.anisotropy = lr.capabilities.getMaxAnisotropy();
+          const m = new THREE.MeshBasicMaterial({ map: t, toneMapped: false });
+          m.color = new THREE.Color(0xececec);
+          m.polygonOffset = true; m.polygonOffsetFactor = -4; m.polygonOffsetUnits = -4;
+          screen.material = m;
         }
         if (gltf.animations?.[0]) {
           lMixer    = new THREE.AnimationMixer(model);
@@ -122,11 +132,12 @@ export default function DuoScene({
           lClipDur  = gltf.animations[0].duration;
         }
         applyLaptop(lState.p);
-      }, undefined, () => { if (!disposed) setFailed(true); });
+      });
+      laptopReady.catch(() => { if (!disposed) setFailed(true); });
 
       // ── PHONE ─────────────────────────────────────────────────────────────
       const pr = new THREE.WebGLRenderer({ canvas: phoneCanvas.current, antialias: true, alpha: true });
-      pr.setPixelRatio(Math.min(window.devicePixelRatio, 3));
+      pr.setPixelRatio(Math.min(Math.max(window.devicePixelRatio, 2), 3));
       pr.toneMapping         = THREE.ACESFilmicToneMapping;
       pr.toneMappingExposure = 0;
       pr.setClearColor(0x000000, 0); // transparent clear so canvas is invisible before phone rises
@@ -159,10 +170,11 @@ export default function DuoScene({
       tex.offset.set(0, 0);
       tex.anisotropy = pr.capabilities.getMaxAnisotropy();
 
+      // The phone shows up seconds later, so let the laptop have the bandwidth first.
       if (phoneSlides?.length) {
-        Promise.all(phoneSlides.map(src => new Promise((res, rej) => {
+        laptopReady.then(() => Promise.all(phoneSlides.map(src => new Promise((res, rej) => {
           const img = new Image(); img.onload = () => res(img); img.onerror = rej; img.src = src;
-        }))).then(imgs => {
+        })))).then(imgs => {
           const ctx = strip.getContext("2d");
           imgs.forEach((img, i) => {
             ctx.drawImage(img, i * SW, 0, SW, img.naturalHeight * (SW / img.naturalWidth));
@@ -209,7 +221,7 @@ export default function DuoScene({
       }
       applyPhone(pState.p);
 
-      loader.load(phoneModelSrc, (gltf) => {
+      laptopReady.then(() => loader.loadAsync(phoneModelSrc)).then((gltf) => {
         if (disposed) return;
         const model = gltf.scene;
         const box   = new THREE.Box3().setFromObject(model);
@@ -253,7 +265,7 @@ export default function DuoScene({
         const HIDE = /^(Sphere\d*_Lens|CameraModuleGlass)/i;
         model.traverse(o => { if (o.isMesh && HIDE.test(o.name)) o.visible = false; });
         applyPhone(pState.p);
-      }, undefined, () => { if (!disposed) setFailed(true); });
+      }).catch(() => { if (!disposed) setFailed(true); });
 
       // ── Drive animation progress ──────────────────────────────────────────
       const updateProgress = (t) => {
@@ -267,16 +279,22 @@ export default function DuoScene({
         applyLaptop(lState.p);
         applyPhone(pState.p);
         if (phoneCanvas.current) {
-          phoneCanvas.current.style.opacity = (autoplay ? t >= 0.38 : t >= 0.28) ? '1' : '0';
+          // autoplay: fade in over the first part of the rise
+          phoneCanvas.current.style.opacity = autoplay ? smooth(clamp(0, 0.1, pState.p)) : t >= 0.28 ? 1 : 0;
         }
       };
 
       if (autoplay && !reduce) {
         const shared = { t: 0 };
         const tw = gsap.to(shared, {
-          t: 1, duration: 14, delay: 0.6, ease: "power2.inOut",
-          onUpdate: () => updateProgress(shared.t),
+          t: 1, duration: 14, ease: "power2.inOut", paused: true,
+          onUpdate: () => {
+            updateProgress(shared.t);
+            tw.timeScale(pState.p > 0 && pState.p < 0.15 ? PHONE_RISE_SPEED : 1);
+          },
         });
+        tw.time(AUTOPLAY_START);
+        laptopReady.then(() => { if (!disposed) tw.play(); }, () => {});
         cleanup.push(() => tw.kill());
       } else if (!autoplay && !reduce) {
         const shared = { t: 0 };
@@ -340,7 +358,7 @@ export default function DuoScene({
           (Array.isArray(o.material) ? o.material : [o.material])
             .forEach(m => { m?.map?.dispose(); m?.dispose(); });
         }));
-        lr.dispose(); pr.dispose(); draco.dispose(); tex.dispose();
+        lr.dispose(); pr.dispose(); tex.dispose();
       });
     })();
 

@@ -14,8 +14,8 @@
 .site-header.is-solid { background: var(--bg); box-shadow: 0 8px 16px rgba(0, 0, 0, 0.05); }
 .site-header__inner { display: flex; align-items: center; justify-content: space-between; height: var(--header-h); }
 .site-header .site-header__name {
-  color: var(--ink); font-size: 27px; font-weight: 600; line-height: 1; text-decoration: none; white-space: nowrap;
-  span { display: inline-block; width: 6px; height: 6px; margin-left: 3px; border-radius: 50%; background: var(--accent); }
+  color: var(--accent-text); font: bold 27px/1.5 "Agustina Regular", cursive; // signature font, loaded in index.css
+  font-variant-ligatures: no-common-ligatures; text-decoration: none; white-space: nowrap;
 }
 .site-header__toggle { display: none; }
 

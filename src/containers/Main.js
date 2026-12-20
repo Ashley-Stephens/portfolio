@@ -5,7 +5,7 @@ import Footer from "../components/footer/Footer";
 import Icon from "../components/icon/Icon";
 import { greeting, socialMediaLinks } from "../portfolio";
 import {
-  typedTitles, about, tools, design, experience, projects, gallery, location, shopUrl,
+  typedTitles, about, tools, experience, projects, location, shopUrl, formUrl,
 } from "./homeContent";
 import "./Main.scss";
 
@@ -78,22 +78,32 @@ function SectionTitle({ title, children }) {
   );
 }
 
-// ponytail: opens the visitor's own email app, so no server or form service is needed.
-// Swap the mailto for a service like Formspree if messages should send from the page.
+// Sends the message to Formspree without leaving the page.
 function ContactForm() {
-  const [opened, setOpened] = useState(false);
-  const submit = (e) => {
+  const [status, setStatus] = useState("idle"); // idle | sending | sent | failed
+  const submit = async (e) => {
     e.preventDefault();
-    const data = new FormData(e.target);
-    const body = `${data.get("message")}\n\n${data.get("name")}\n${data.get("email")}`;
-    window.location.href =
-      `mailto:${email}?subject=${encodeURIComponent(data.get("subject"))}&body=${encodeURIComponent(body)}`;
-    setOpened(true);
+    const form = e.target;
+    setStatus("sending");
+    try {
+      const res = await fetch(formUrl, {
+        method: "POST",
+        body: new FormData(form),
+        headers: { Accept: "application/json" },
+      });
+      if (!res.ok) throw new Error(`Formspree answered ${res.status}`);
+      form.reset();
+      setStatus("sent");
+    } catch {
+      setStatus("failed"); // the form keeps what they typed, so they can retry
+    }
   };
 
   return (
     <form className="contact-form" onSubmit={submit}>
       <h3>Send a message</h3>
+      {/* Spam trap: people never see this box, bots fill it in and Formspree drops them. */}
+      <input name="_gotcha" style={{ display: "none" }} tabIndex="-1" autoComplete="off" aria-hidden="true" />
       <div className="contact-form__fields">
         <div>
           <label htmlFor="cf-name">Name (required)</label>
@@ -108,9 +118,12 @@ function ContactForm() {
           <textarea id="cf-message" name="message" required />
         </div>
       </div>
-      <button className="btn" type="submit">Open in my email app</button>
+      <button className="btn" type="submit" disabled={status === "sending"}>
+        {status === "sending" ? "Sending..." : "Send message"}
+      </button>
       <p className="contact-form__status" role="status">
-        {opened && <>Your email app should now be open with this message. If it isn't, write to {email}.</>}
+        {status === "sent" && "Thanks! Your message was sent."}
+        {status === "failed" && <>Your message didn't send. Try again, or email me at {email}.</>}
       </p>
     </form>
   );
@@ -171,22 +184,19 @@ export default function Main() {
           </div>
         </section>
 
-        <section className="section section--tint" id="skills">
-          <div className="container skills">
-            <div>
-              <h2>Tools</h2>
-              <p>What I reach for, from the first sketch to the deployed site.</p>
-              <ul className="pills">{tools.map((t) => <li key={t}>{t}</li>)}</ul>
-            </div>
-            <div>
-              <h2>Design</h2>
-              <p>How I find out what people need and check that the design works for them.</p>
-              <ul className="design-skills">
-                {design.map((d) => (
-                  <li key={d.title}><span className="disc"><Icon name={d.icon} size={22} /></span>{d.title}</li>
-                ))}
-              </ul>
-            </div>
+        <section className="section section--tint" id="how-i-work">
+          <div className="container">
+            <div className="section-title"><h2>How I Work</h2></div>
+            <ul className="tools">
+              {tools.map((t) => (
+                <li key={t.name}>
+                  <a href={t.href} target="_blank" rel="noreferrer">
+                    <img src={asset(`/tools/${t.src}`)} alt="" width="64" height="64" />
+                    <span className="tools__name">{t.name}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 
@@ -204,7 +214,7 @@ export default function Main() {
                       ? <img src={asset(job.logo)} alt="" width="70" height="70" />
                       : <span className="job__initials" aria-hidden="true">{job.initials}</span>}
                     <span className="job__date">
-                      <span className="disc disc--small"><Icon name={job.icon || "briefcase"} size={18} /></span>
+                      <span className="disc"><Icon name={job.icon || "briefcase"} size={18} /></span>
                       <span className="job__tag">{job.dates}</span>
                     </span>
                   </div>
@@ -216,13 +226,6 @@ export default function Main() {
           </div>
         </section>
 
-        <section className="banner" aria-label="Get in touch">
-          <div className="container banner__inner">
-            <p>I turn research into interfaces people can use.</p>
-            <Link className="btn btn--white" to="/#contact">Work with me</Link>
-          </div>
-        </section>
-
         <section className="section section--tint" id="projects">
           <div className="container">
             <SectionTitle title="What have I created?">
@@ -231,33 +234,19 @@ export default function Main() {
             <ul className="projects">
               {projects.map((p) => (
                 <li className="project" key={p.slug}>
-                  <span className="project__icon"><img src={asset(p.icon)} alt="" loading="lazy" /></span>
-                  <h3>{p.name}</h3>
-                  <p>{p.text}</p>
-                  <Link className="btn" to={`/projects/${p.slug}`} aria-label={`Read case study: ${p.name}`}>
-                    Read case study
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        <section className="section" id="portfolio">
-          <div className="container">
-            <SectionTitle title="From wireframe to finished">
-              Screens from along the way. Pick one to see the project behind it.
-            </SectionTitle>
-            <ul className="gallery">
-              {gallery.map((g) => (
-                <li key={g.img}>
-                  <Link to={`/projects/${g.slug}`}>
-                    <img src={asset(`/home/${g.img}.webp`)} alt="" width="440" height="440" loading="lazy" />
-                    <span className="gallery__info">
-                      <strong>{g.title}</strong>
-                      <span>{g.project}</span>
-                    </span>
-                  </Link>
+                  <div className="project__text">
+                    <h3>{p.name}</h3>
+                    <p>{p.text}</p>
+                    <Link className="btn" to={`/projects/${p.slug}`} aria-label={`Read case study: ${p.name}`}>
+                      Read case study
+                    </Link>
+                  </div>
+                  <div className={`project__media${p.visual ? ` project__media--${p.visual}` : ""}`}>
+                    {p.visual === "hoop" && <img className="hoop" src={asset("/VioletCraftworks/embroidery-hoop.webp")} alt="" />}
+                    {p.visual === "plate" && <img className="plate" src={asset("/home/plate.webp")} alt="" />}
+                    {p.visual === "vinyl" && <div className="vinyl" aria-hidden="true" />}
+                    <img className="project__cover" src={asset(p.cover)} alt={p.alt} loading="lazy" />
+                  </div>
                 </li>
               ))}
             </ul>
@@ -266,10 +255,10 @@ export default function Main() {
 
         {/* Testimonials go here once there are real ones to quote. */}
 
-        <section className="section section--tint" id="contact">
+        <section className="section" id="contact">
           <div className="container">
             <SectionTitle title="Let's talk">
-              Have a project, a role, or a question about cross-stitch? I'd love to hear it.
+              Have a project, a role, or a question? I'd love to hear it.
             </SectionTitle>
             <div className="contact">
               <ContactForm />
@@ -281,6 +270,7 @@ export default function Main() {
                   <li><Icon name="mail" size={24} /><a href={`mailto:${email}`}>{email}</a></li>
                   <li><Icon name="linkedin" size={22} /><a href={socialMediaLinks.linkedin} target="_blank" rel="noreferrer">LinkedIn profile</a></li>
                 </ul>
+                <Link className="btn" to="/resume">View resume</Link>
               </div>
             </div>
           </div>

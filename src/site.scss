@@ -3,11 +3,11 @@
 /* ── CHANGE THE LOOK HERE ─────────────────────────────────
    Every color and the font on the new design come from this list. */
 :root {
-  --accent: #ffc107; /* buttons, pills, banner, icons */
+  --accent: #c49aff; /* buttons, menu highlight, icons */
   --on-accent: #00171f; /* text on top of the accent */
-  --accent-text: #946200; /* accent used as text on light backgrounds */
-  --hero-bg: #fff6df;
-  --tint: #fffbf0; /* every other section */
+  --accent-text: #6b44aa; /* accent used as text on light backgrounds */
+  --hero-bg: #ede8f8;
+  --tint: #f7f2fc; /* every other section */
   --bg: #ffffff;
   --ink: #00171f; /* headings, footer */
   --body: #5e6472; /* paragraphs */
@@ -43,7 +43,7 @@ html { scroll-padding-top: var(--header-h); }
   transition: background 0.25s, color 0.25s, border-color 0.25s;
 }
 .btn:hover { background: var(--ink); border-color: var(--ink); color: #fff; }
-.btn--white { background: #fff; border-color: #fff; color: var(--ink); }
+.btn:disabled { opacity: 0.6; pointer-events: none; }
 .btn--outline { background: transparent; border-color: var(--ink); color: var(--ink); }
 
 .site :focus-visible, .site-header :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }

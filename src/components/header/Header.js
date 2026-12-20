@@ -8,7 +8,6 @@ const links = [
   ["about", "About", "/#about"],
   ["experience", "Experience", "/#experience"],
   ["projects", "Projects", "/#projects"],
-  ["portfolio", "Portfolio", "/#portfolio"],
   ["resume", "Resume", "/resume"],
   ["contact", "Contact", "/#contact"],
 ];
@@ -42,7 +41,7 @@ export default function Header({ overlay }) {
     <header className={`site-header${overlay ? " site-header--overlay" : ""}${solid || open ? " is-solid" : ""}`}>
       <div className="container site-header__inner">
         <Link to="/" className="site-header__name" onClick={() => setOpen(false)}>
-          {greeting.username}<span aria-hidden="true" />
+          {greeting.username}
         </Link>
         <button
           type="button"

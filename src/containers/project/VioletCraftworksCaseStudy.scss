@@ -1140,6 +1140,7 @@
 .vc-etsy-shot__img {
   display: block;
   width: 100%;
+  height: auto;
   border-radius: 18px;
   border: 1px solid var(--vc-card-border);
   box-shadow: 0 30px 60px -28px rgba(46, 39, 64, 0.28);
@@ -1643,6 +1644,7 @@
 .vc-case-img {
   display: block;
   width: 100%;
+  height: auto;
   border-radius: 18px;
   border: 1px solid var(--vc-card-border);
   box-shadow: 0 30px 60px -28px rgba(46, 39, 64, 0.28);

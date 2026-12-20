@@ -44,7 +44,7 @@ export default function AboutPage() {
               <h1 className="about-title">Hi, I'm Ashley.</h1>
 
               <p className="about-body">
-                I'm a CS student at Santa Clara University with a focus in UX/UI design.
+                I'm a UX/UI designer who codes, with a computer science degree from Santa Clara University.
                 I like figuring out why things frustrate people, then fixing them.
               </p>
 
