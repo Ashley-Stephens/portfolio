@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import Header from "../components/header/Header";
 import Footer from "../components/footer/Footer";
@@ -41,32 +41,6 @@ function TypedTitle({ words }) {
       </span>
     </p>
   );
-}
-
-// Counts up to `value` the first time it scrolls into view.
-function Count({ value, suffix }) {
-  const ref = useRef(null);
-  const [shown, setShown] = useState(value);
-
-  useEffect(() => {
-    if (reducedMotion() || !window.IntersectionObserver) return undefined;
-    let frame;
-    const io = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      io.disconnect();
-      const start = performance.now();
-      const tick = (now) => {
-        const t = Math.max(0, Math.min(1, (now - start) / 1400));
-        setShown(Math.round(value * t));
-        if (t < 1) frame = requestAnimationFrame(tick);
-      };
-      frame = requestAnimationFrame(tick);
-    });
-    io.observe(ref.current);
-    return () => { io.disconnect(); cancelAnimationFrame(frame); };
-  }, [value]);
-
-  return <span className="stat__value" ref={ref}>{shown}{suffix}</span>;
 }
 
 function SectionTitle({ title, children }) {
@@ -164,14 +138,6 @@ export default function Main() {
             <div className="about__text">
               <h2>{about.heading}</h2>
               {about.paragraphs.map((p) => <p key={p}>{p}</p>)}
-              <ul className="stats">
-                {about.stats.map((s) => (
-                  <li key={s.label}>
-                    <Count value={s.value} suffix={s.suffix} />
-                    <span className="stat__label">{s.label}</span>
-                  </li>
-                ))}
-              </ul>
             </div>
             <img
               className="about__photo"

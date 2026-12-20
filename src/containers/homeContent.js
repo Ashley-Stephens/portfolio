@@ -8,10 +8,6 @@ export const about = {
     "I'm a UX/UI designer who codes. I studied computer science at Santa Clara University, and I care about how something works under the hood as much as how it feels to use. So I do both: I research and prototype an idea, then build and ship it.",
     "Outside of design work, I run my own shop selling original cross-stitch patterns, which has taught me more about iterating on a product than any class has.",
   ],
-  stats: [
-    { value: 500, suffix: "+", label: "Patterns sold in my own shop" },
-    { value: 75, suffix: "%", label: "Of my UI fixes adopted at Mocaa" },
-  ],
 };
 
 // How I Work logos. `src` is a file in /public/tools.
