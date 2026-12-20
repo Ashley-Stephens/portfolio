@@ -92,7 +92,7 @@
   ul li { position: relative; padding-left: 16px; margin-bottom: 4px; }
   ul li::before { content: "-"; position: absolute; left: 0; }
 }
-.job__top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; img { object-fit: contain; } }
+.job__top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; img { border-radius: 14px; object-fit: contain; } }
 .job__initials {
   display: flex; align-items: center; justify-content: center; width: 70px; height: 70px;
   border-radius: 14px; background: var(--ink); color: #fff; font-size: 22px; font-weight: 600;

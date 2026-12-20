@@ -44,7 +44,7 @@ export const experience = [
     org: "Data Physics Corporation",
     type: "Internship",
     dates: "Summer 2024",
-    initials: "DP",
+    logo: "/home/icon-dp.png",
     points: [
       "Sole designer and developer of a Flutter mobile app, from Figma mockups to data pipeline.",
       "Shipped a real-time signal visualization tool used by on-site engineers.",
@@ -56,7 +56,7 @@ export const experience = [
     org: "Mocaa",
     type: "Internship",
     dates: "Summer 2023",
-    initials: "M",
+    logo: "/home/icon-mocaa.png",
     points: [
       "Ran undercover customer interviews to audit the homepage and booking flow.",
       "Identified 8 friction points; 75% of proposed UI fixes went into production.",
@@ -68,7 +68,7 @@ export const experience = [
     org: "Santa Clara University",
     type: "Education",
     dates: "Dec 2026",
-    initials: "SCU",
+    logo: "/home/icon-scu.png",
     icon: "school",
     points: [
       "Coursework in Web Usability, Computer Graphics, and the Design and Management of Software.",
