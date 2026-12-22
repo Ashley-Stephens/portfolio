@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import Header from "../../components/header/Header";
 import Footer from "../../components/footer/Footer";
 import MixflowCaseStudy from "./MixflowCaseStudy";
+import LeftoverChefCaseStudy from "./LeftoverChefCaseStudy";
 import VioletCraftworksCaseStudy from "./VioletCraftworksCaseStudy";
 import { projectsPage } from "../../portfolio";
 import "./ProjectCaseStudyPage.scss";
@@ -62,21 +63,16 @@ export default function ProjectCaseStudyPage() {
   const prev = idx > 0 ? projects[idx - 1] : null;
   const next = idx < projects.length - 1 ? projects[idx + 1] : null;
 
-  if (project.slug === "violetcraftworks") {
+  const Page = {
+    violetcraftworks: VioletCraftworksCaseStudy,
+    mixflow: MixflowCaseStudy,
+    shelfsaver: LeftoverChefCaseStudy,
+  }[project.slug];
+  if (Page) {
     return (
       <>
         <Header />
-        <VioletCraftworksCaseStudy project={project} prev={prev} next={next} />
-        <Footer />
-      </>
-    );
-  }
-
-  if (project.slug === "mixflow" || project.slug === "shelfsaver") {
-    return (
-      <>
-        <Header />
-        <MixflowCaseStudy project={project} prev={prev} next={next} />
+        <Page project={project} prev={prev} next={next} />
         <Footer />
       </>
     );
